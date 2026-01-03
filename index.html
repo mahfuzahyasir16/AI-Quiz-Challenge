@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Quiz Challenge</title>
+<style>
+  body {
+    font-family: "Poppins", sans-serif;
+    background: linear-gradient(135deg, #0d1117, #1f2937);
+    color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    margin: 0;
+  }
+
+  .quiz-container {
+    background: #111827;
+    padding: 30px;
+    border-radius: 15px;
+    width: 420px;
+    box-shadow: 0 0 20px rgba(0,0,0,0.4);
+    text-align: center;
+  }
+
+  h1 {
+    margin-bottom: 20px;
+    color: #00eaff;
+  }
+
+  .question {
+    font-size: 1.2em;
+    margin-bottom: 20px;
+  }
+
+  .option {
+    background: #1f2937;
+    border: 2px solid #374151;
+    padding: 10px;
+    margin: 8px 0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+
+  .option:hover {
+    background: #00eaff;
+    color: #000;
+  }
+
+  .timer {
+    font-size: 18px;
+    color: #00eaff;
+    margin-bottom: 10px;
+  }
+
+  .next-btn {
+    background: #00eaff;
+    color: black;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 10px;
+  }
+
+  .next-btn:hover {
+    background: #22d3ee;
+  }
+
+  .result {
+    font-size: 1.1em;
+    margin-top: 15px;
+  }
+
+  .explanation {
+    font-size: 0.95em;
+    color: #93c5fd;
+    margin-top: 10px;
+  }
+</style>
+</head>
+<body>
+
+<div class="quiz-container">
+  <h1>🤖 AI Quiz Challenge</h1>
+  <div class="timer">Time left: <span id="time">20</span>s</div>
+  <div id="question" class="question">Question will appear here</div>
+  <div id="options"></div>
+  <button class="next-btn" onclick="nextQuestion()">Next</button>
+  <div class="result" id="result"></div>
+  <div class="explanation" id="explanation"></div>
+</div>
+
+<script>
+const quizData = [
+  {
+    question: "1. What does GPT stand for in ChatGPT?",
+    options: ["Generative Pre-trained Transformer", "General Processing Tool", "Graphical Pattern Trainer", "Global Predictive Technology"],
+    answer: 0,
+    explanation: "GPT stands for Generative Pre-trained Transformer, a type of deep learning model that generates human-like text."
+  },
+  {
+    question: "2. Who developed ChatGPT?",
+    options: ["Google", "OpenAI", "IBM", "Meta"],
+    answer: 1,
+    explanation: "ChatGPT was developed by OpenAI, a research lab that focuses on safe and beneficial AI systems."
+  },
+  {
+    question: "3. What is a neural network inspired by?",
+    options: ["Human brain", "Computer hardware", "Weather patterns", "Solar energy"],
+    answer: 0,
+    explanation: "Neural networks are modeled after the human brain’s neurons and synapses that transmit signals."
+  },
+  {
+    question: "4. Which neural network is best for image recognition?",
+    options: ["CNN", "RNN", "GAN", "LSTM"],
+    answer: 0,
+    explanation: "Convolutional Neural Networks (CNNs) are used for image and video recognition tasks."
+  },
+  {
+    question: "5. What does AI stand for?",
+    options: ["Artificial Intelligence", "Algorithmic Interface", "Automated Input", "Advanced Integration"],
+    answer: 0,
+    explanation: "AI stands for Artificial Intelligence, referring to machines that mimic human intelligence."
+  },
+  {
+    question: "6. Which algorithm helps computers learn from data?",
+    options: ["Machine Learning", "Cloud Computing", "Web Scraping", "Encryption"],
+    answer: 0,
+    explanation: "Machine Learning algorithms help systems improve from experience and data patterns."
+  },
+  {
+    question: "7. What is reinforcement learning?",
+    options: ["Learning by reward and punishment", "Learning by example data", "Learning from stored memory", "Learning by imitation"],
+    answer: 0,
+    explanation: "Reinforcement learning uses rewards and penalties to train models through trial and error."
+  },
+  {
+    question: "8. Which AI field focuses on understanding human language?",
+    options: ["NLP", "Vision AI", "Robotics", "Quantum AI"],
+    answer: 0,
+    explanation: "NLP (Natural Language Processing) helps AI understand, interpret, and respond to human language."
+  },
+  {
+    question: "9. Which term means AI that can perform any intellectual task a human can?",
+    options: ["Narrow AI", "Weak AI", "General AI", "Reactive AI"],
+    answer: 2,
+    explanation: "General AI, also called AGI, is an advanced form of AI capable of human-like reasoning."
+  },
+  {
+    question: "10. What is the main goal of AI ethics?",
+    options: ["Faster processing", "Safe and fair use of AI", "Cheaper algorithms", "More automation"],
+    answer: 1,
+    explanation: "AI ethics ensures AI systems are transparent, unbiased, and safe for humanity."
+  },
+  {
+    question: "11. What is a chatbot an example of?",
+    options: ["NLP application", "Computer virus", "Search engine", "Data storage system"],
+    answer: 0,
+    explanation: "Chatbots are NLP-based applications designed to communicate naturally with users."
+  },
+  {
+    question: "12. Which AI model is mainly used for generating images?",
+    options: ["GAN", "RNN", "CNN", "Decision Tree"],
+    answer: 0,
+    explanation: "GANs (Generative Adversarial Networks) are used to generate realistic images, videos, and art."
+  }
+];
+
+let currentQuestion = 0;
+let score = 0;
+let timeLeft = 20;
+let timer;
+
+function loadQuestion() {
+  const q = quizData[currentQuestion];
+  document.getElementById("question").innerText = q.question;
+  const optionsContainer = document.getElementById("options");
+  optionsContainer.innerHTML = "";
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement("div");
+    btn.classList.add("option");
+    btn.innerText = opt;
+    btn.onclick = () => selectOption(i);
+    optionsContainer.appendChild(btn);
+  });
+  document.getElementById("result").innerText = "";
+  document.getElementById("explanation").innerText = "";
+  resetTimer();
+}
+
+function selectOption(selected) {
+  const q = quizData[currentQuestion];
+  const options = document.querySelectorAll(".option");
+  options.forEach((option, index) => {
+    if (index === q.answer) {
+      option.style.background = "#16a34a";
+    } else if (index === selected && selected !== q.answer) {
+      option.style.background = "#dc2626";
+    }
+    option.style.pointerEvents = "none";
+  });
+  clearInterval(timer);
+
+  if (selected === q.answer) {
+    score++;
+    document.getElementById("result").innerText = "✅ Correct!";
+  } else {
+    document.getElementById("result").innerText = "❌ Wrong!";
+  }
+
+  document.getElementById("explanation").innerText = "💡 " + q.explanation;
+}
+
+function nextQuestion() {
+  currentQuestion++;
+  if (currentQuestion < quizData.length) {
+    loadQuestion();
+  } else {
+    document.querySelector(".quiz-container").innerHTML = `
+      <h1>Quiz Completed 🎉</h1>
+      <p>Your final score: ${score}/${quizData.length}</p>
+      <p>Great job tackling the AI Challenge!</p>
+    `;
+  }
+}
+
+function resetTimer() {
+  clearInterval(timer);
+  timeLeft = 20;
+  document.getElementById("time").innerText = timeLeft;
+  timer = setInterval(() => {
+    timeLeft--;
+    document.getElementById("time").innerText = timeLeft;
+    if (timeLeft <= 0) {
+      clearInterval(timer);
+      document.getElementById("result").innerText = "⏰ Time's up!";
+      document.getElementById("explanation").innerText = "💡 " + quizData[currentQuestion].explanation;
+      document.querySelectorAll(".option").forEach(opt => opt.style.pointerEvents = "none");
+    }
+  }, 1000);
+}
+
+loadQuestion();
+</script>
+
+</body>
+</html>
